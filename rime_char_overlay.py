@@ -3111,9 +3111,9 @@ def _window_belongs_to_weasel(hwnd):
 
 def _is_candidate_window(hwnd):
     """候选框统一判定（v1.6 起 直挂/全扫 共用；2026-09-06 实机诊断修复误贴）：
-    1) 类名必须 ATL: 前缀 —— TSF 注入候选框类名恒为 ATL:；Electron/Edge 菜单与
-       网址提示浮层（Chrome_WidgetWin_1）、explorer TaskListOverlayWnd、tooltip
-       等非 ATL: 弹层一律排除（原 SHOW 直挂路径缺此约束是误贴根因）；
+    1) 类名必须是候选框类：旧版为 ATL: 前缀，0.17.4 起为固定类名 WeaselPanel；
+       Electron/Edge 菜单与网址提示浮层（Chrome_WidgetWin_1）、explorer TaskListOverlayWnd、
+       tooltip 等非这两个类名的弹层一律排除。
     2) 样式 TSF 三件套（POPUP+TOOLWINDOW+NOACTIVATE）为主，weasel 进程兜底
        （兼容旧架构独立候选窗）；
     3) 尺寸合理；其中属 weasel 进程的窗口若宽高均 <120（如 32×32 大小写/状态
@@ -3123,7 +3123,9 @@ def _is_candidate_window(hwnd):
         cls = ctypes.create_unicode_buffer(256)
         if not user32.GetClassNameW(hwnd, cls, 256):
             return False
-        if not cls.value.startswith('ATL:'):
+        # 类名白名单：≤0.17.x 旧版为 "ATL:xxxxxxxx"（ATL 注册类，后缀是地址）；
+        # 0.17.4（2026-10-20 更新）起改为固定类名 "WeaselPanel"（仍注入目标应用进程）。
+        if not (cls.value.startswith('ATL:') or cls.value == 'WeaselPanel'):
             return False
         weasel = False
         if not _is_tsf_candidate_style(hwnd):
